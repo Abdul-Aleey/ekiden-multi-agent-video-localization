@@ -1,0 +1,21 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+uploads/*
+!uploads/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# Internal hackathon planning/onboarding docs -- not needed to run the app, not for the public repo
+REQUIREMENTS.md
+TECHNICAL_FLOW.md
+CLAUDE.md
+real_implementation.md
+
+# Scratch notebooks used for pasting real API keys during debugging -- never commit these
+test/
+
+# Claude Code's own local tooling config -- not part of the app
+.claude/

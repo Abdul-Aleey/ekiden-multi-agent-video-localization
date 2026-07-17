@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ekiden — Multi-Agent Video Localization for Compliance &amp; Training</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Ekiden <span class="subtitle">multi-agent video localization for compliance &amp; training</span></h1>
+    <span id="provider-badge" class="provider-badge"></span>
+  </header>
+
+  <main>
+    <section id="connections-section" class="panel">
+      <div class="connections-header">
+        <h2>Connections</h2>
+        <button id="test-connections-btn" class="secondary-btn">Test connections</button>
+      </div>
+      <div class="connections" id="connections">
+        <div class="connection-row" data-conn="kimi">
+          <span class="conn-icon"></span>
+          <span class="conn-name">Kimi K2</span>
+          <span class="conn-detail">not tested</span>
+        </div>
+        <div class="connection-row" data-conn="gemini">
+          <span class="conn-icon"></span>
+          <span class="conn-name">Gemini / Vertex AI</span>
+          <span class="conn-detail">not tested</span>
+        </div>
+        <div class="connection-row" data-conn="elevenlabs">
+          <span class="conn-icon"></span>
+          <span class="conn-name">ElevenLabs</span>
+          <span class="conn-detail">not tested</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="upload-section" class="panel">
+      <div id="dropzone" class="dropzone">
+        <p>Drag a video here, or click to choose a file</p>
+        <input type="file" id="file-input" accept="video/*" hidden />
+      </div>
+      <div id="file-info" class="file-info" hidden></div>
+
+      <label for="target-lang">Target language</label>
+      <select id="target-lang">
+        <option value="ja">English → Japanese</option>
+        <option value="en">Japanese → English</option>
+      </select>
+
+      <label for="tts-engine">TTS engine</label>
+      <select id="tts-engine">
+        <option value="elevenlabs">ElevenLabs (voice cloning, background sound, verification)</option>
+        <option value="web">TTS (Web) -- free, no ElevenLabs calls at all</option>
+      </select>
+      <p id="tts-engine-note" class="note" hidden>
+        TTS (Web) uses free Microsoft neural voices instead of ElevenLabs.
+        Only Male/Female voice options are available (no cloning), and
+        background sound preservation + closed-loop verification are both
+        skipped, since neither works without ElevenLabs.
+      </p>
+
+      <label for="voice-mode">Voice</label>
+      <select id="voice-mode">
+        <option value="clone">Clone each speaker's own voice</option>
+        <option value="male">Male voice (whole video, single voice)</option>
+        <option value="female">Female voice (whole video, single voice)</option>
+      </select>
+
+      <div id="provider-select-group" hidden>
+        <label for="llm-provider">LLM provider for Glossary/Context/Translator/QA (testing only)</label>
+        <select id="llm-provider">
+          <option value="kimi">Kimi K2</option>
+          <option value="gemini">Gemini (Vertex AI)</option>
+        </select>
+        <p class="note">Transcriber always runs on Gemini (Vertex AI), regardless of this choice.</p>
+      </div>
+
+      <button id="run-btn" disabled>Run pipeline</button>
+      <p id="status" class="status"></p>
+    </section>
+
+    <section id="agents-section" class="panel">
+      <h2>Agent pipeline</h2>
+      <div class="agents" id="agents">
+        <div class="agent-card" data-step="transcriber">
+          <div class="agent-header">
+            <span class="agent-icon"></span>
+            <span class="agent-name">① Transcriber</span>
+          </div>
+          <div class="agent-desc">Extracting timestamped, speaker-labeled transcript</div>
+          <div class="agent-status-row">
+            <span class="agent-state">pending</span>
+            <span class="agent-timer"></span>
+          </div>
+          <div class="agent-preview"></div>
+        </div>
+        <div class="agent-card" data-step="glossary">
+          <div class="agent-header">
+            <span class="agent-icon"></span>
+            <span class="agent-name">② Glossary</span>
+          </div>
+          <div class="agent-desc">Locking consistent brand/term translations</div>
+          <div class="agent-status-row">
+            <span class="agent-state">pending</span>
+            <span class="agent-timer"></span>
+          </div>
+          <div class="agent-preview"></div>
+        </div>
+        <div class="agent-card" data-step="context_advisor">
+          <div class="agent-header">
+            <span class="agent-icon"></span>
+            <span class="agent-name">③ Context Advisor</span>
+          </div>
+          <div class="agent-desc">Classifying content type &amp; tone before translation</div>
+          <div class="agent-status-row">
+            <span class="agent-state">pending</span>
+            <span class="agent-timer"></span>
+          </div>
+          <div class="agent-preview"></div>
+        </div>
+        <div class="agent-card" data-step="translator">
+          <div class="agent-header">
+            <span class="agent-icon"></span>
+            <span class="agent-name">④ Translator</span>
+          </div>
+          <div class="agent-desc">Translating every segment using the glossary &amp; style guidance</div>
+          <div class="agent-status-row">
+            <span class="agent-state">pending</span>
+            <span class="agent-timer"></span>
+          </div>
+          <div class="agent-preview"></div>
+        </div>
+        <div class="agent-card" data-step="qa">
+          <div class="agent-header">
+            <span class="agent-icon"></span>
+            <span class="agent-name">⑤ QA Reviewer</span>
+          </div>
+          <div class="agent-desc">Re-checking for tone, terms &amp; idioms</div>
+          <div class="agent-status-row">
+            <span class="agent-state">pending</span>
+            <span class="agent-timer"></span>
+          </div>
+          <div class="agent-preview"></div>
+        </div>
+        <div class="agent-card" data-step="dispatcher">
+          <div class="agent-header">
+            <span class="agent-icon"></span>
+            <span class="agent-name">⑥ Dispatcher</span>
+          </div>
+          <div class="agent-desc" id="dispatcher-desc">Submitting approved script to ElevenLabs for dubbing</div>
+          <div class="agent-status-row">
+            <span class="agent-state">pending</span>
+            <span class="agent-timer"></span>
+          </div>
+          <div class="agent-preview"></div>
+        </div>
+        <div class="agent-card" data-step="verification">
+          <div class="agent-header">
+            <span class="agent-icon"></span>
+            <span class="agent-name">⑦ Verification</span>
+          </div>
+          <div class="agent-desc" id="verification-desc">Confirming ElevenLabs voiced exactly the approved translation</div>
+          <div class="agent-status-row">
+            <span class="agent-state">pending</span>
+            <span class="agent-timer"></span>
+          </div>
+          <div class="agent-preview"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="results-section" class="panel" hidden>
+      <h2>Result <span class="elevenlabs-tag" id="results-engine-tag">ElevenLabs Dubbing output</span></h2>
+      <div class="video-row">
+        <div>
+          <h3>Original</h3>
+          <video id="original-video" controls></video>
+        </div>
+        <div>
+          <h3>Localized</h3>
+          <video id="localized-video" controls></video>
+        </div>
+      </div>
+      <a id="download-link" hidden download>Download localized MP4</a>
+    </section>
+
+    <section id="summary-report-section" class="panel" hidden>
+      <h2>Summary Report</h2>
+      <p class="section-sub">
+        A short, readable report -- glossary, content profile, timing, and closed-loop
+        verification result. Full per-segment transcript/translation detail is in the CSV
+        downloads below.
+      </p>
+      <div class="section-downloads">
+        <a id="summary-report-view" class="qa-download-btn" target="_blank">Open report (print/save as PDF)</a>
+        <a id="summary-report-download" class="qa-download-btn" download>Download report (HTML)</a>
+      </div>
+    </section>
+
+    <section id="pipeline-report-section" class="panel" hidden>
+      <h2>Kimi Agent Pipeline Report</h2>
+      <p class="pipeline-report-sub">
+        Full output from all 5 reasoning steps — the work behind the video above.
+      </p>
+
+      <h3>① Transcript</h3>
+      <div class="section-downloads">
+        <a id="transcript-download-csv" class="qa-download-btn" download>Download transcript (CSV)</a>
+      </div>
+      <table id="transcript-table">
+        <thead>
+          <tr><th>Time</th><th>Speaker</th><th>Original text</th></tr>
+        </thead>
+        <tbody id="transcript-tbody"></tbody>
+      </table>
+
+      <h3>② Glossary</h3>
+      <div class="section-downloads">
+        <a id="glossary-download-csv" class="qa-download-btn" download>Download glossary (CSV)</a>
+      </div>
+      <table id="glossary-table">
+        <thead>
+          <tr><th>Term</th><th>Locked translation</th></tr>
+        </thead>
+        <tbody id="glossary-tbody"></tbody>
+      </table>
+
+      <h3>③ Context Advisor</h3>
+      <p class="section-sub">
+        Classified before translation, so the Translator matches tone to actual purpose
+        instead of translating every video the same generic way.
+      </p>
+      <table id="style-table">
+        <tbody id="style-tbody"></tbody>
+      </table>
+
+      <h3>④⑤ Translation + QA report</h3>
+      <p id="qa-summary"></p>
+      <div class="section-downloads">
+        <a id="qa-download-csv" class="qa-download-btn" download>Download QA report (CSV)</a>
+      </div>
+      <table id="qa-table">
+        <thead>
+          <tr><th>Time</th><th>Original</th><th>Translated</th><th>Flag</th></tr>
+        </thead>
+        <tbody id="qa-tbody"></tbody>
+      </table>
+    </section>
+
+    <section id="verification-section" class="panel" hidden>
+      <h2>Closed-Loop Verification <span class="code-tag">code-based check, not an LLM</span></h2>
+      <p class="section-sub" id="verification-intro">
+        Re-transcribes the synthesized dub audio (ElevenLabs Speech-to-Text) and compares it,
+        segment by segment, against the QA-approved translation above -- proof the words
+        actually voiced match what the agent chain approved, not just an architectural claim.
+      </p>
+      <p id="verification-summary"></p>
+      <table id="verification-table">
+        <thead>
+          <tr><th>#</th><th>Expected (our translation)</th><th id="verification-actual-header">Actual (ElevenLabs)</th><th>Match</th></tr>
+        </thead>
+        <tbody id="verification-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

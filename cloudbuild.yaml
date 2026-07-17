@@ -1,0 +1,61 @@
+# Deploy: gcloud builds submit --config cloudbuild.yaml .
+#
+# Only NON-secret config is set here (baked into the deploy step, visible in
+# Cloud Build logs). Real secrets (KIMI_API_KEY, KIMI_API_BASE,
+# ELEVENLABS_API_KEY, GOOGLE_API_KEY) are set/rotated afterwards via
+# `gcloud run services update` -- see CLAUDE.md "Deploying to Cloud Run".
+# That's also how you swap LLM_PROVIDER between kimi/gemini post-deploy
+# without rebuilding the image.
+#
+# --max-instances 1: the job store in api/jobs.py is in-process memory, so
+# this service must stay pinned to a single instance or polling a job could
+# hit an instance that never ran it.
+
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/ekiden-backend:$COMMIT_SHA'
+      - '-f'
+      - 'Dockerfile'
+      - '.'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/ekiden-backend:$COMMIT_SHA'
+
+  - name: 'gcr.io/cloud-builders/gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'ekiden'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/ekiden-backend:$COMMIT_SHA'
+      - '--region'
+      - 'asia-northeast1'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--memory'
+      - '2Gi'
+      - '--cpu'
+      - '1'
+      - '--min-instances'
+      - '1'
+      - '--max-instances'
+      - '1'
+      - '--timeout'
+      - '300'
+      - '--concurrency'
+      - '10'
+      - '--set-env-vars'
+      # GOOGLE_CLOUD_LOCATION=global (not a region) -- gemini-3.x models are
+      # global-only, a regional location fails to serve them at all. This is
+      # unrelated to --region above, which is just where the Cloud Run
+      # container itself runs.
+      - 'DEMO_MODE=false,LLM_PROVIDER=gemini,GOOGLE_GENAI_USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=global'
+
+images:
+  - 'gcr.io/$PROJECT_ID/ekiden-backend:$COMMIT_SHA'
